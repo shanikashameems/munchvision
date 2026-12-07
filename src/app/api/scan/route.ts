@@ -87,41 +87,33 @@ export async function POST(req: NextRequest) {
       return jsonError("This image is empty or too large. Please choose an image under 8 MB.", 413);
     }
 
-    const prompt = \`You are MunchVision, a careful food-image nutrition assistant.
-Analyze only what is visually supported. Never invent hidden ingredients, cooking oils, sauces, or allergens.
-
-1. Identify each distinct visible food or drink. Use a cautious generic name when uncertain.
-2. Estimate edible portion weights in grams using visible plate/bowl size and food volume. Avoid false precision.
-3. Estimate calories and macros for each item using typical food-composition values for the identified food, portion, and visible preparation. Do not assume an exact recipe.
-4. Keep calories broadly compatible with macros (approximately 4 kcal/g protein, 4 kcal/g carbohydrate, 9 kcal/g fat).
-5. List allergens only when visually identifiable or strongly implied. Never claim an image can rule out hidden ingredients or cross-contamination. Use "possible ..." when uncertain.
-6. Add dietary flags only when supported by visible ingredients.
-7. If this is not a food image, return an empty itemsDetected array and explain that no food was identified.
-
-Return JSON only:
-{
-  "totalCalories": number,
-  "totalProtein": number,
-  "totalCarbs": number,
-  "totalFat": number,
-  "itemsDetected": [{
-    "name": string,
-    "estimatedWeightGrams": number,
-    "calories": number,
-    "proteinGrams": number,
-    "carbsGrams": number,
-    "fatGrams": number
-  }],
-  "allergens": string[],
-  "dietaryFlags": string[],
-  "healthInsight": string
-}
-All nutrition values must be numbers, not strings. No markdown fences.\`;
+    const prompt = [
+      "You are MunchVision, a careful food-image nutrition assistant.",
+      "Analyze only what is visually supported. Never invent hidden ingredients, cooking oils, sauces, or allergens.",
+      "",
+      "1. Identify every distinct visible food or drink. Use a cautious generic name when uncertain.",
+      "2. Estimate edible portion weights in grams using visible plate or bowl dimensions and food volume. Avoid false precision.",
+      "3. Estimate calories and macros for each item using typical food-composition values for the identified food, portion, and visible preparation. Do not assume an exact recipe.",
+      "4. Keep calories broadly compatible with macros (approximately 4 kcal/g protein, 4 kcal/g carbohydrate, 9 kcal/g fat).",
+      "5. List allergens only when visually identifiable or strongly implied. Never claim an image can rule out hidden ingredients or cross-contamination. Use 'possible ...' when uncertain.",
+      "6. Add dietary flags only when supported by visible ingredients.",
+      "7. If this is not a food image, return an empty itemsDetected array and explain that no food was identified.",
+      "",
+      "Return JSON only with this structure:",
+      "{ \"totalCalories\": number, \"totalProtein\": number, \"totalCarbs\": number, \"totalFat\": number,",
+      "  \"itemsDetected\": [{ \"name\": string, \"estimatedWeightGrams\": number, \"calories\": number, \"proteinGrams\": number, \"carbsGrams\": number, \"fatGrams\": number }],",
+      "  \"allergens\": string[], \"dietaryFlags\": string[], \"healthInsight\": string }",
+      "All nutrition values must be numbers, never strings. Do not return markdown fences.",
+      "In healthInsight, briefly remind the user that calories and ingredients are estimates from the visible image and may miss hidden oils, sauces, or allergens."
+].join("\n");
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.8-flash",
       contents: [{ inlineData: { mimeType, data: base64Data } }, prompt],
-      config: { responseMimeType: "application/json", temperature: 0.2 },
+      config: {
+        responseMimeType: "application/json",
+        thinkingConfig: { thinkingLevel: "HIGH" },
+      },
     });
 
     const responseText = response.text?.trim();
@@ -145,6 +137,9 @@ All nutrition values must be numbers, not strings. No markdown fences.\`;
 
     if (/api key|unauthorized|permission denied|forbidden/i.test(detail)) {
       return jsonError("Gemini could not authenticate. Check that GEMINI_API_KEY is valid in Vercel.", 502);
+    }
+    if (/No food could be identified/i.test(detail)) {
+      return jsonError(detail, 422);
     }
     if (/quota|rate.?limit|resource.?exhausted/i.test(detail)) {
       return jsonError("The Gemini API quota has been reached. Please try again later.", 429);
