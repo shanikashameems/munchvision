@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-// Initializes the official Google Gen AI client with the server-side environment key
+// Server-side only. Configure GEMINI_API_KEY in the Vercel project settings.
 export const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || "",
+  apiKey: process.env.GEMINI_API_KEY || "missing-gemini-api-key",
 });
