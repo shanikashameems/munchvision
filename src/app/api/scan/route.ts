@@ -112,7 +112,6 @@ export async function POST(req: NextRequest) {
       contents: [{ inlineData: { mimeType, data: base64Data } }, prompt],
       config: {
         responseMimeType: "application/json",
-        thinkingConfig: { thinkingLevel: "HIGH" },
       },
     });
 
