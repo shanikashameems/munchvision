@@ -94,7 +94,7 @@ export default function Home() {
       localStorage.setItem("munchvision_history", JSON.stringify(updatedHistory));
       
     } catch (err) {
-      alert("Error scanning meal. Let's give it another shot.");
+      alert(err instanceof Error ? err.message : "Error scanning meal. Let's give it another shot.");
       setAppState("dropzone");
     }
   };
