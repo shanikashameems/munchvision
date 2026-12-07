@@ -63,9 +63,16 @@ export default function Home() {
         body: JSON.stringify({ image: base64Image }),
       });
 
-      if (!response.ok) throw new Error("Processing failed.");
-      
-      const payload: DietaryAnalysis = await response.json();
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          typeof responseData?.error === "string"
+            ? responseData.error
+            : "Food scanning failed. Please try again."
+        );
+      }
+
+      const payload: DietaryAnalysis = responseData;
       setAnalysisResult(payload);
       setAppState("results");
 
@@ -87,7 +94,7 @@ export default function Home() {
       localStorage.setItem("munchvision_history", JSON.stringify(updatedHistory));
       
     } catch (err) {
-      alert("Error scanning meal. Let's give it another shot.");
+      alert(err instanceof Error ? err.message : "Error scanning meal. Let's give it another shot.");
       setAppState("dropzone");
     }
   };
